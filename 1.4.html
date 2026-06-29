@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Priyanka drycleaners Billing</title>
+  
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.0/dist/JsBarcode.all.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+        body { font-family: 'DM Sans', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; }
+        }
+        .print-only { display: none; }
+        
+        /* Fix for scanner button styling inside the reader div */
+        #reader button {
+            background-color: #0f4f4c;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+  </style>
+</head>
+<body data-template-id="__page-root" class="min-h-screen" style="background: rgb(240, 249, 248);">
+  <div class="no-print min-h-screen">
+   <header data-template-id="header-bar" class="canva-header px-4 sm:px-6 py-4 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="background: rgb(15, 79, 76);">
+    <div>
+      <h1 data-template-id="shop-title" class="canva-text text-xl font-bold" style="color: rgb(255, 255, 255); font-weight: 700; font-size: 28px;">Priyanka drycleaners</h1>
+      <p class="text-xs text-teal-100/80 mt-0.5">Vishwdeep complex, pirwadi, visawa naka, satara.</p>
+    </div>
+    <div class="flex gap-2 flex-wrap">
+        <button class="canva-button px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-transform active:scale-95" onclick="openScanner()" style="background: rgb(37, 150, 190); color: rgb(255, 255, 255);">
+            <i data-lucide="camera" class="w-4 h-4"></i> Scan Bill
+        </button>
+        <button data-template-id="admin-btn" class="canva-button px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-transform active:scale-95" onclick="openAdmin()" style="background: rgba(255, 255, 255, 0.125); color: rgb(255, 255, 255);">
+            <i data-lucide="settings" class="w-4 h-4"></i> Admin Section
+        </button>
+    </div>
+   </header>
+   
+   <main class="flex flex-col lg:flex-row gap-6 p-4 sm:p-6 max-w-7xl mx-auto">
+    <div class="lg:w-3/5 w-full flex flex-col gap-6">
+     <section>
+      <h2 data-template-id="catalog-title" class="canva-text text-lg font-semibold mb-4" style="color: rgb(26, 58, 56); font-weight: 600; font-size: 24px;">Services</h2>
+      <div id="service-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4"></div>
+     </section>
+
+     <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-100">
+       <h3 class="text-sm font-semibold mb-3 text-teal-900 flex items-center gap-1.5">
+         <i data-lucide="users" class="w-4 h-4 text-teal-600"></i> Select Quick Party / Customer
+       </h3>
+       <div class="flex gap-2 flex-col sm:flex-row">
+         <select id="party-selector" onchange="selectParty(this.value)" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+           <option value="">-- Choose a Saved Party --</option>
+         </select>
+         <button onclick="openAdmin()" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 sm:py-0 rounded-lg font-medium transition-colors">+ Manage Parties</button>
+       </div>
+     </section>
+    </div>
+    
+    <aside data-template-id="bill-panel" class="canva-card lg:w-2/5 w-full rounded-2xl p-4 sm:p-5 shadow-lg self-start sticky top-6" style="background: rgb(255, 255, 255);">
+     <div class="space-y-3 mb-4">
+      <input id="cust-name" type="text" placeholder="Customer Name" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"> 
+      <input id="cust-phone" type="tel" placeholder="Phone Number" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"> 
+     </div>
+     <hr class="border-gray-200 mb-3">
+     <div class="flex justify-between items-center mb-3">
+       <h3 data-template-id="bill-heading" class="canva-text font-semibold" style="color: rgb(26, 58, 56); font-weight: 600; font-size: 16px;">Current Bill</h3>
+       <button onclick="clearCurrentBill()" class="text-xs text-red-500 hover:text-red-700 font-medium transition-colors">Clear Bill</button>
+     </div>
+     <div id="cart-items" class="space-y-2 max-h-64 overflow-y-auto mb-4"></div>
+     <div id="cart-empty" class="text-gray-400 text-sm text-center py-6">
+      No items added yet
+     </div>
+     <hr class="border-gray-200 my-3">
+     <div class="flex justify-between font-bold text-lg"><span>Total</span> <span id="cart-total">₹0.00</span>
+     </div>
+     <div class="mt-4 flex flex-col gap-2">
+      <div class="flex gap-2">
+        <button data-template-id="print-btn" class="canva-button flex-1 py-2 rounded-lg font-medium text-sm flex items-center justify-center gap-1 transition-transform active:scale-95" onclick="generateBill()" style="background: rgb(15, 79, 76); color: rgb(255, 255, 255);">🖨 Print Bill</button> 
+        <button data-template-id="whatsapp-btn" class="canva-button flex-1 py-2 rounded-lg font-medium text-sm flex items-center justify-center gap-1 transition-transform active:scale-95" onclick="shareWhatsApp()" style="background: rgb(37, 211, 102); color: rgb(255, 255, 255);">💬 WhatsApp</button>
+      </div>
+     </div>
+    </aside>
+   </main>
+  </div>
+
+  <div class="print-only p-4 max-w-[80mm] mx-auto font-mono text-xs" id="receipt">
+   <div class="text-center font-bold text-sm mb-1" id="receipt-shop">Priyanka drycleaners</div>
+   <div class="text-center text-[9px] mb-2 text-gray-700 mx-auto max-w-[70mm]" id="receipt-tagline">Vishwdeep complex, pirwadi, visawa naka, satara.</div>
+   
+   <div class="text-center w-full flex justify-center mb-2">
+       <svg id="receipt-barcode"></svg>
+   </div>
+
+   <div class="border-t border-dashed border-black my-1"></div>
+   <div id="receipt-customer" class="mb-0"></div>
+   <div id="receipt-phone" class="mb-1"></div>
+   <div class="border-t border-dashed border-black my-1"></div>
+   <div id="receipt-items" class="space-y-0.5"></div>
+   <div class="border-t border-dashed border-black my-1"></div>
+   <div id="receipt-total" class="font-bold text-right text-sm"></div>
+   <div class="text-center mt-4 text-[10px]">Thank you! Visit again.</div>
+  </div>
+
+  <div id="admin-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+   <div class="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[85vh] overflow-y-auto space-y-6">
+    <div class="flex justify-between items-center border-b pb-3">
+     <h2 class="font-bold text-xl text-teal-950 flex items-center gap-2">⚙ Admin Control</h2>
+     <button onclick="closeAdmin()" class="text-gray-500 hover:text-gray-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    
+    <div>
+      <h3 class="font-bold text-sm text-teal-800 mb-2 uppercase tracking-wider">1. Manage Services</h3>
+      <div id="admin-list" class="space-y-2 max-h-40 overflow-y-auto mb-3 border p-2 rounded-lg bg-gray-50"></div>
+      <form onsubmit="addService(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input id="new-name" type="text" placeholder="Service name" required class="sm:col-span-1 px-3 py-1.5 border rounded-lg text-sm"> 
+        <input id="new-price" type="number" step="1" min="1" placeholder="Price (₹)" required class="px-3 py-1.5 border rounded-lg text-sm"> 
+        <button type="submit" class="bg-teal-600 text-white py-1.5 px-3 rounded-lg font-medium text-sm hover:bg-teal-700">Add Service</button>
+      </form>
+    </div>
+
+    <hr class="border-gray-200">
+
+    <div>
+      <h3 class="font-bold text-sm text-teal-800 mb-2 uppercase tracking-wider">2. Manage Parties</h3>
+      <div id="admin-party-list" class="space-y-2 max-h-40 overflow-y-auto mb-3 border p-2 rounded-lg bg-gray-50"></div>
+      <form onsubmit="addParty(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input id="party-name" type="text" placeholder="Party / Client Name" required class="px-3 py-1.5 border rounded-lg text-sm"> 
+        <input id="party-phone" type="tel" placeholder="Phone Number" required class="px-3 py-1.5 border rounded-lg text-sm"> 
+        <button type="submit" class="bg-teal-600 text-white py-1.5 px-3 rounded-lg font-medium text-sm hover:bg-teal-700">Save Party</button>
+      </form>
+    </div>
+   </div>
+  </div>
+
+  <div id="scanner-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg p-4 sm:p-6">
+        <div class="flex justify-between items-center border-b pb-3 mb-4">
+            <h2 class="font-bold text-xl text-teal-950 flex items-center gap-2">Scan Bill Barcode</h2>
+            <button onclick="closeScanner()" class="text-gray-500 hover:text-gray-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="reader" class="w-full overflow-hidden rounded-lg bg-gray-50 border"></div>
+        <p class="text-xs text-gray-400 text-center mt-3">* Ensure you are using HTTPS or Localhost for camera access to work.</p>
+    </div>
+  </div>
+
+  <div id="bill-details-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+        <div class="flex justify-between items-center border-b pb-3 mb-4">
+            <h2 class="font-bold text-xl text-teal-950">Scanned Bill Details</h2>
+            <button onclick="closeBillDetails()" class="text-gray-500 hover:text-gray-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="scanned-bill-content" class="space-y-2 text-sm text-gray-800">
+            </div>
+    </div>
+  </div>
+
+  <script>
+// Default Fallback Data
+const DEFAULT_SERVICES = [
+    { id: '1', name: 'Shirt Press', price: 20, icon: 'shirt' },
+    { id: '2', name: 'Pant Press', price: 25, icon: 'scissors' },
+    { id: '3', name: 'Suit Dry Clean', price: 250, icon: 'briefcase' },
+    { id: '4', name: 'Blanket Wash', price: 150, icon: 'cloud' },
+    { id: '5', name: 'Saree Iron', price: 40, icon: 'wind' },
+    { id: '6', name: 'Curtain Wash', price: 120, icon: 'layout' },
+];
+
+const DEFAULT_PARTIES = [
+    { id: 'p1', name: 'Rahul Shinde', phone: '9876543210' },
+    { id: 'p2', name: 'Amit Patil', phone: '9123456789' }
+];
+
+// Robust Loading from LocalStorage
+let services = [...DEFAULT_SERVICES];
+let parties = [...DEFAULT_PARTIES];
+let bills = []; 
+let cart = [];
+
+try {
+    const lsServices = JSON.parse(localStorage.getItem('ls_services'));
+    if (lsServices && Array.isArray(lsServices) && lsServices.length > 0) services = lsServices;
+
+    const lsParties = JSON.parse(localStorage.getItem('ls_parties'));
+    if (lsParties && Array.isArray(lsParties) && lsParties.length > 0) parties = lsParties;
+
+    const lsBills = JSON.parse(localStorage.getItem('ls_bills'));
+    if (lsBills && Array.isArray(lsBills)) bills = lsBills;
+} catch (error) {
+    console.warn("Local storage error:", error);
+}
+
+function saveServices() { localStorage.setItem('ls_services', JSON.stringify(services)); }
+function saveParties() { localStorage.setItem('ls_parties', JSON.stringify(parties)); }
+function saveBills() { localStorage.setItem('ls_bills', JSON.stringify(bills)); }
+
+function renderServices() {
+    const grid = document.getElementById('service-grid');
+    grid.innerHTML = '';
+    services.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'bg-white border-2 border-gray-100 rounded-xl p-4 cursor-pointer hover:border-teal-400 hover:shadow-md transition-all text-center select-none active:scale-95';
+        div.innerHTML = `<i data-lucide="${s.icon || 'droplet'}" class="mx-auto mb-2 text-teal-600" style="width:28px;height:28px"></i><div class="font-medium text-sm">${s.name}</div><div class="text-teal-700 font-bold text-sm mt-1">₹${s.price}</div>`;
+        div.onclick = () => addToCart(s.id);
+        grid.appendChild(div);
+    });
+    if (window.lucide) lucide.createIcons();
+}
+
+function renderPartyDropdown() {
+    const selector = document.getElementById('party-selector');
+    selector.innerHTML = '<option value="">-- Choose a Saved Party --</option>';
+    parties.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.name} (${p.phone})`;
+        selector.appendChild(opt);
+    });
+}
+
+function selectParty(id) {
+    if(!id) {
+        document.getElementById('cust-name').value = '';
+        document.getElementById('cust-phone').value = '';
+        return;
+    }
+    const party = parties.find(p => p.id === id);
+    if(party) {
+        document.getElementById('cust-name').value = party.name;
+        document.getElementById('cust-phone').value = party.phone;
+    }
+}
+
+function addToCart(id) {
+    const existing = cart.find(c => c.id === id);
+    if (existing) { existing.qty++; } else { cart.push({ id, qty: 1 }); }
+    renderCart();
+}
+
+function renderCart() {
+    const container = document.getElementById('cart-items');
+    const empty = document.getElementById('cart-empty');
+    container.innerHTML = '';
+    if (cart.length === 0) { empty.style.display = 'block'; document.getElementById('cart-total').textContent = '₹0.00'; return; }
+    empty.style.display = 'none';
+    let total = 0;
+    cart.forEach((item, idx) => {
+        const svc = services.find(s => s.id === item.id);
+        if (!svc) return;
+        const subtotal = svc.price * item.qty;
+        total += subtotal;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2';
+        row.innerHTML = `<div class="flex-1"><div class="text-sm font-medium">${svc.name}</div><div class="text-xs text-gray-500">₹${svc.price} × ${item.qty} = ₹${subtotal}</div></div><div class="flex items-center gap-1"><button onclick="changeQty(${idx},-1)" class="w-6 h-6 rounded bg-gray-200 flex items-center justify-center text-xs font-bold hover:bg-gray-300">−</button><span class="text-sm font-semibold w-5 text-center">${item.qty}</span><button onclick="changeQty(${idx},1)" class="w-6 h-6 rounded bg-gray-200 flex items-center justify-center text-xs font-bold hover:bg-gray-300">+</button><button onclick="removeItem(${idx})" class="w-6 h-6 rounded bg-red-100 text-red-600 flex items-center justify-center ml-1 hover:bg-red-200"><i data-lucide="trash-2" style="width:12px;height:12px"></i></button></div>`;
+        container.appendChild(row);
+    });
+    document.getElementById('cart-total').textContent = '₹' + total.toFixed(2);
+    if (window.lucide) lucide.createIcons();
+}
+
+function changeQty(idx, delta) { cart[idx].qty += delta; if (cart[idx].qty <= 0) cart.splice(idx, 1); renderCart(); }
+function removeItem(idx) { cart.splice(idx, 1); renderCart(); }
+
+function clearCurrentBill() {
+    cart = [];
+    document.getElementById('cust-name').value = '';
+    document.getElementById('cust-phone').value = '';
+    document.getElementById('party-selector').value = '';
+    renderCart();
+}
+
+function generateBill() {
+    if (cart.length === 0) { alert('Please add items to the bill first.'); return; }
+    const name = document.getElementById('cust-name').value || 'Walk-in';
+    const phone = document.getElementById('cust-phone').value || 'N/A';
+    
+    // Unique 8-character string for Bill ID
+    const billId = 'BILL-' + Date.now().toString().slice(-6);
+    
+    let itemsHtml = '', total = 0;
+    let savedItemsList = [];
+
+    cart.forEach(item => {
+        const svc = services.find(s => s.id === item.id);
+        if (!svc) return;
+        const sub = svc.price * item.qty;
+        total += sub;
+        itemsHtml += `<div class="flex justify-between"><span>${item.qty}x ${svc.name}</span><span>₹${sub}</span></div>`;
+        
+        savedItemsList.push({ name: svc.name, qty: item.qty, subtotal: sub });
+    });
+
+    // Save Bill Data Locally for Scanner Lookup
+    bills.push({ id: billId, name, phone, items: savedItemsList, total, date: new Date().toLocaleDateString() });
+    saveBills();
+
+    // Populate Print Template
+    document.getElementById('receipt-customer').textContent = 'Customer: ' + name;
+    document.getElementById('receipt-phone').textContent = 'Phone: ' + phone;
+    document.getElementById('receipt-items').innerHTML = itemsHtml;
+    document.getElementById('receipt-total').textContent = 'Total: ₹' + total.toFixed(2);
+
+    // Render Barcode
+    try {
+        JsBarcode("#receipt-barcode", billId, {
+            format: "CODE128",
+            width: 1.5,
+            height: 40,
+            displayValue: true,
+            fontSize: 12,
+            margin: 5
+        });
+    } catch(e) {
+        console.error("Barcode rendering failed", e);
+    }
+
+    // Trigger Print
+    setTimeout(() => window.print(), 300);
+}
+
+// FORMATTED DIGITAL RECEIPT (WHATSAPP)
+function shareWhatsApp() {
+    if (cart.length === 0) { alert('Please add items to the bill first.'); return; }
+    const name = document.getElementById('cust-name').value || 'Walk-in';
+    const rawPhone = document.getElementById('cust-phone').value;
+    const phone = rawPhone.replace(/\D/g, '');
+    
+    if(!phone && rawPhone) {
+        alert('Please enter a valid numeric phone number to share.');
+        return;
+    }
+    
+    // Clean, formatted invoice style
+    let text = `✨ *Priyanka Drycleaners* ✨\n📍 Vishwdeep complex, pirwadi, visawa naka, satara.\n\n🧾 *INVOICE DETAILS*\n👤 Customer: ${name}\n\n*Items:*\n-----------------------------\n`;
+    
+    let total = 0;
+    cart.forEach(item => {
+        const svc = services.find(s => s.id === item.id);
+        if (!svc) return;
+        const sub = svc.price * item.qty;
+        total += sub;
+        text += `🔹 ${item.qty}x ${svc.name} = ₹${sub}\n`;
+    });
+    
+    text += `-----------------------------\n💰 *Total Amount: ₹${total.toFixed(2)}*\n\n🙏 Thank you for choosing us! Visit again. 🌟`;
+    
+    const url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+}
+
+// ---------------- Admin Functions ----------------
+
+function openAdmin() { 
+    document.getElementById('admin-modal').classList.remove('hidden'); 
+    document.getElementById('admin-modal').classList.add('flex'); 
+    renderAdminServices(); 
+    renderAdminParties(); 
+}
+
+function closeAdmin() { 
+    document.getElementById('admin-modal').classList.add('hidden'); 
+    document.getElementById('admin-modal').classList.remove('flex'); 
+}
+
+function renderAdminServices() {
+    const list = document.getElementById('admin-list');
+    list.innerHTML = '';
+    if(services.length === 0) { list.innerHTML = '<p class="text-xs text-gray-400 p-2">No services registered.</p>'; }
+    
+    services.forEach((s, i) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-white border rounded-md px-3 py-1.5 text-xs';
+        row.innerHTML = `
+            <span class="font-medium text-gray-700">${s.name} — ₹${s.price}</span>
+            <div class="flex gap-3 items-center">
+                <button onclick="editServicePrice(${i})" class="text-blue-500 hover:text-blue-700 font-medium">Edit Price</button>
+                <button onclick="deleteService(${i})" class="text-red-500 hover:text-red-700 font-medium">Delete</button>
+            </div>
+        `;
+        list.appendChild(row);
+    });
+}
+
+function editServicePrice(idx) {
+    const svc = services[idx];
+    const newPrice = prompt(`Update price for "${svc.name}":`, svc.price);
+    
+    if (newPrice !== null && newPrice.trim() !== "" && !isNaN(newPrice)) {
+        services[idx].price = parseInt(newPrice);
+        saveServices(); 
+        renderServices(); 
+        renderAdminServices();
+        renderCart(); 
+    }
+}
+
+function addService(e) {
+    e.preventDefault();
+    const name = document.getElementById('new-name').value.trim();
+    const price = parseInt(document.getElementById('new-price').value);
+    if (!name || !price) return;
+    services.push({ id: Date.now().toString(), name, price, icon: 'droplet' });
+    saveServices(); renderServices(); renderAdminServices();
+    document.getElementById('new-name').value = '';
+    document.getElementById('new-price').value = '';
+}
+
+function deleteService(idx) { 
+    services.splice(idx, 1); 
+    saveServices(); 
+    renderServices(); 
+    renderAdminServices(); 
+}
+
+function renderAdminParties() {
+    const list = document.getElementById('admin-party-list');
+    list.innerHTML = '';
+    if(parties.length === 0) { list.innerHTML = '<p class="text-xs text-gray-400 p-2">No saved parties recorded.</p>'; }
+    parties.forEach((p, i) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-white border rounded-md px-3 py-1.5 text-xs';
+        row.innerHTML = `<span class="font-medium text-gray-700">${p.name} (${p.phone})</span><button onclick="deleteParty(${i})" class="text-red-500 hover:text-red-700 font-medium">Delete</button>`;
+        list.appendChild(row);
+    });
+}
+
+function addParty(e) {
+    e.preventDefault();
+    const name = document.getElementById('party-name').value.trim();
+    const phone = document.getElementById('party-phone').value.trim();
+    if (!name || !phone) return;
+    parties.push({ id: 'p_' + Date.now().toString(), name, phone });
+    saveParties(); renderPartyDropdown(); renderAdminParties();
+    document.getElementById('party-name').value = '';
+    document.getElementById('party-phone').value = '';
+}
+
+function deleteParty(idx) { parties.splice(idx, 1); saveParties(); renderPartyDropdown(); renderAdminParties(); }
+
+// ---------------- Barcode Scanner Implementation ----------------
+
+let html5QrcodeScanner = null;
+
+function openScanner() {
+    document.getElementById('scanner-modal').classList.remove('hidden');
+    document.getElementById('scanner-modal').classList.add('flex');
+    
+    // Slight delay to allow modal to render so scanner can calculate dimensions
+    setTimeout(() => {
+        try {
+            if (!html5QrcodeScanner) {
+                html5QrcodeScanner = new Html5QrcodeScanner(
+                    "reader",
+                    { fps: 10, qrbox: {width: 250, height: 100}, aspectRatio: 1.0 },
+                    false
+                );
+            }
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        } catch (error) {
+            console.error("Camera startup error:", error);
+            alert("Could not start camera. Ensure you are using HTTPS or Localhost.");
+        }
+    }, 150);
+}
+
+function closeScanner() {
+    document.getElementById('scanner-modal').classList.add('hidden');
+    document.getElementById('scanner-modal').classList.remove('flex');
+    
+    if(html5QrcodeScanner) {
+        try {
+            html5QrcodeScanner.clear();
+        } catch(e) {
+            console.error("Scanner clear fail: ", e);
+        }
+        html5QrcodeScanner = null;
+    }
+}
+
+function onScanSuccess(decodedText) {
+    closeScanner(); // Auto close camera when matched
+    showBillDetails(decodedText);
+}
+
+function onScanFailure(error) {
+    // Normal failure state while searching for a code, safely ignored
+}
+
+// MODAL WITH NEW READY NOTIFICATION BUTTON
+function showBillDetails(scannedId) {
+    const bill = bills.find(b => b.id === scannedId);
+    
+    if(!bill) {
+        alert('Bill Not Found! The barcode ' + scannedId + ' is not saved in this browser.');
+        return;
+    }
+    
+    let content = `
+        <div class="mb-3 bg-teal-50 p-3 rounded-lg border border-teal-100">
+            <p><strong class="text-teal-900">ID:</strong> ${bill.id}</p>
+            <p><strong class="text-teal-900">Date:</strong> ${bill.date}</p>
+            <p><strong class="text-teal-900">Customer:</strong> ${bill.name}</p>
+            <p><strong class="text-teal-900">Phone:</strong> ${bill.phone || 'N/A'}</p>
+        </div>
+        <div class="border-t border-gray-200 my-2 pt-2">
+            <strong class="text-teal-900 mb-2 block">Itemized List:</strong>
+    `;
+    
+    bill.items.forEach(i => {
+        content += `<div class="flex justify-between py-1 border-b border-gray-100 last:border-0"><span>${i.qty}x ${i.name}</span><span class="font-medium text-gray-700">₹${i.subtotal}</span></div>`;
+    });
+    
+    content += `
+        </div>
+        <div class="border-t border-gray-300 mt-3 pt-3 text-right font-bold text-xl text-teal-800">
+            Total Due: ₹${bill.total.toFixed(2)}
+        </div>
+        <div class="mt-5">
+            <button onclick="notifyReady('${bill.id}')" class="w-full bg-[#25D366] hover:bg-[#128C7E] text-white py-2.5 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm">
+                <i data-lucide="message-circle" class="w-5 h-5"></i> Notify: Ready for Pickup
+            </button>
+        </div>
+    `;
+
+    document.getElementById('scanned-bill-content').innerHTML = content;
+    document.getElementById('bill-details-modal').classList.remove('hidden');
+    document.getElementById('bill-details-modal').classList.add('flex');
+    
+    if (window.lucide) lucide.createIcons(); // Render the new button icon
+}
+
+function closeBillDetails() {
+    document.getElementById('bill-details-modal').classList.add('hidden');
+    document.getElementById('bill-details-modal').classList.remove('flex');
+}
+
+// NEW READY NOTIFICATION LOGIC
+function notifyReady(billId) {
+    const bill = bills.find(b => b.id === billId);
+    
+    if(!bill || !bill.phone || bill.phone === 'N/A') {
+        alert("Cannot send WhatsApp: No phone number was saved for this bill.");
+        return;
+    }
+    
+    const phone = bill.phone.replace(/\D/g, '');
+    if(!phone) {
+        alert("Cannot send WhatsApp: Invalid phone number format.");
+        return;
+    }
+    
+    // Formatted "Ready for Pickup" Message
+    let text = `🔔 *Update from Priyanka Drycleaners* \n\nHello ${bill.name},\nYour clothes from Bill *${bill.id}* are washed, pressed, and *Ready for Pickup*! 🎉\n\n💰 *Total Due: ₹${bill.total.toFixed(2)}*\n\nSee you soon!\n📍 Vishwdeep complex, pirwadi, visawa naka, satara.`;
+    
+    const url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+}
+
+// EXECUTED IMMEDIATELY INSTEAD OF WAITING FOR DOMContentLoaded
+renderServices();
+renderPartyDropdown();
+renderCart();
+  </script>
+</body>
+</html>
